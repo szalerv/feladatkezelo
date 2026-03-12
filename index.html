@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Feladatkezelő – Szakképzési Centrum</title>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       KONFIGURÁCIÓ – Módosítsd ezeket a saját tenant adataidra!
+       ═══════════════════════════════════════════════════════════════ -->
+  <script>
+    window.SP_CONFIG = {
+      siteUrl:  "https://TENANTNAME.sharepoint.com/sites/SITENAME",
+      listName: "Feladatkezelo"
+    };
+  </script>
+  <!-- ═══════════════════════════════════════════════════════════════ -->
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --navy:#1a2e4a; --blue:#2563a8; --gold:#f59e0b;
+      --bg:#f0f4f9; --card:#ffffff; --border:#dde4ef;
+      --text:#1e2a3b; --muted:#64748b; --radius:14px;
+      --font:'Nunito',sans-serif; --mono:'DM Mono',monospace;
+    }
+    body { font-family:var(--font); background:var(--bg); color:var(--text); min-height:100vh; }
+    ::-webkit-scrollbar{width:6px} ::-webkit-scrollbar-thumb{background:#c0cfe0;border-radius:99px}
+
+    .header { background:linear-gradient(135deg,#1a2e4a 0%,#1e3f6e 60%,#254d82 100%); padding:0 32px; box-shadow:0 4px 24px rgba(26,46,74,.35); }
+    .header-inner { max-width:1120px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; padding:20px 0 0; }
+    .hicon { width:46px; height:46px; background:var(--gold); border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; }
+    .hsup { font-size:10px; letter-spacing:3px; text-transform:uppercase; color:rgba(255,255,255,.55); margin-bottom:2px; }
+    .htitle { font-size:20px; font-weight:800; color:white; }
+    .hactions { display:flex; gap:10px; }
+    .btn { font-family:var(--font); cursor:pointer; border:none; border-radius:10px; font-weight:700; transition:opacity .15s,transform .12s; }
+    .btn:hover { opacity:.88; transform:translateY(-1px); } .btn:active{transform:translateY(0);}
+    .btn-outline { background:rgba(255,255,255,.13); color:white; border:1.5px solid rgba(255,255,255,.28); padding:9px 18px; font-size:13px; }
+    .btn-gold { background:var(--gold); color:var(--navy); padding:10px 22px; font-size:14px; }
+    .btn-primary { background:var(--blue); color:white; padding:10px 22px; font-size:14px; }
+    .btn-danger { background:#fee2e2; color:#b91c1c; padding:6px 13px; font-size:12px; }
+    .btn-edit { background:#e8eef5; color:var(--navy); padding:6px 13px; font-size:12px; }
+    .btn-ghost { background:#f3f4f6; color:#555; padding:10px 22px; font-size:14px; }
+    .btn-save { background:var(--navy); color:white; padding:10px 24px; font-size:14px; }
+    .btn:disabled { opacity:.5; cursor:default; transform:none; }
+
+    .tabs { max-width:1120px; margin:0 auto; display:flex; gap:2px; padding-top:16px; }
+    .tab { font-family:var(--font); font-size:14px; font-weight:700; padding:10px 22px; border:none; border-radius:8px 8px 0 0; cursor:pointer; transition:background .15s,color .15s; }
+    .tab.active { background:var(--bg); color:var(--navy); }
+    .tab.inactive { background:transparent; color:rgba(255,255,255,.65); }
+    .tab.inactive:hover { background:rgba(255,255,255,.1); color:white; }
+
+    .main { max-width:1120px; margin:0 auto; padding:28px 32px 48px; }
+    .card { background:var(--card); border-radius:var(--radius); border:1px solid var(--border); }
+    .cp { padding:22px 26px; }
+
+    .stats-row { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; margin-bottom:24px; }
+    .stat { border-radius:12px; padding:18px 14px; text-align:center; }
+    .stat-v { font-size:36px; font-weight:800; line-height:1; }
+    .stat-l { font-size:11px; color:#666; margin-top:5px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
+
+    .fbar { display:flex; gap:14px; align-items:center; flex-wrap:wrap; padding:14px 20px; margin-bottom:18px; background:var(--card); border-radius:var(--radius); border:1px solid var(--border); }
+    .fbar label { font-size:12px; color:var(--muted); font-weight:700; }
+    .fbar select { border:1px solid var(--border); border-radius:8px; padding:6px 12px; font-family:var(--font); font-size:13px; background:#f8fafc; color:var(--text); }
+    .cnt { margin-left:auto; font-size:12px; color:var(--muted); font-family:var(--mono); background:#f0f4f9; padding:4px 12px; border-radius:99px; }
+
+    .tlist { display:flex; flex-direction:column; gap:10px; }
+    .tcard { background:var(--card); border-radius:var(--radius); padding:16px 22px; display:flex; justify-content:space-between; align-items:flex-start; gap:16px; border:1px solid var(--border); border-left-width:5px; transition:box-shadow .15s; }
+    .tcard:hover { box-shadow:0 4px 18px rgba(37,99,168,.1); }
+    .tcard.ov { box-shadow:0 0 0 1.5px #fca5a5; }
+    .ttitle { font-weight:800; font-size:15px; color:var(--navy); }
+    .tmeta { font-size:12px; color:var(--muted); margin-top:5px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    .tdesc { font-size:12px; color:#6b7280; margin-top:6px; }
+    .tactions { display:flex; gap:8px; align-items:center; flex-shrink:0; }
+    .tactions select { border:1px solid var(--border); border-radius:7px; padding:5px 9px; font-family:var(--font); font-size:12px; background:#f8fafc; }
+
+    .badge { display:inline-block; font-size:11px; font-weight:700; padding:3px 11px; border-radius:99px; }
+    .bcat { background:#f0f4f9; color:var(--muted); }
+    .pdot { width:9px; height:9px; border-radius:50%; display:inline-block; margin-right:4px; }
+
+    .pt { background:#e5e7eb; border-radius:99px; height:8px; }
+    .pf { border-radius:99px; height:8px; transition:width .4s; }
+
+    .pgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:16px; }
+    .pcard { background:var(--card); border-radius:var(--radius); padding:22px; border:1px solid var(--border); }
+    .avatar { width:44px; height:44px; border-radius:50%; background:linear-gradient(135deg,var(--blue),var(--navy)); color:white; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:16px; flex-shrink:0; }
+
+    .upi { display:flex; justify-content:space-between; align-items:center; padding:11px 0; border-bottom:1px solid #f3f4f6; }
+    .upi:last-child { border-bottom:none; }
+
+    .overlay { position:fixed; inset:0; background:rgba(10,20,40,.55); display:flex; align-items:center; justify-content:center; z-index:1000; padding:20px; backdrop-filter:blur(2px); }
+    .modal { background:white; border-radius:18px; padding:32px; width:100%; max-width:540px; max-height:92vh; overflow-y:auto; box-shadow:0 24px 80px rgba(0,0,0,.25); }
+    .mtitle { font-size:19px; font-weight:800; color:var(--navy); margin-bottom:24px; }
+    .field { margin-bottom:16px; }
+    .field label { display:block; font-size:12px; font-weight:700; color:#555; margin-bottom:6px; text-transform:uppercase; letter-spacing:.4px; }
+    .field input,.field textarea,.field select { width:100%; border:1.5px solid var(--border); border-radius:9px; padding:9px 13px; font-family:var(--font); font-size:14px; color:var(--text); transition:border-color .15s; background:#fafbfc; }
+    .field input:focus,.field textarea:focus,.field select:focus { outline:none; border-color:var(--blue); background:white; }
+    .field textarea { resize:vertical; min-height:72px; }
+    .fg2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .mfoot { display:flex; justify-content:flex-end; gap:10px; margin-top:24px; }
+
+    .toast { position:fixed; top:22px; right:22px; z-index:2000; padding:13px 24px; border-radius:12px; font-weight:700; font-size:14px; box-shadow:0 6px 28px rgba(0,0,0,.18); animation:si .25s ease; }
+    .ts { background:#dcfce7; color:#15803d; } .te { background:#fee2e2; color:#b91c1c; }
+    @keyframes si { from{opacity:0;transform:translateX(40px)} to{opacity:1;transform:translateX(0)} }
+
+    .ebox { background:#fee2e2; border-radius:var(--radius); padding:28px; color:#b91c1c; margin-bottom:20px; border:1px solid #fca5a5; }
+    .ehint { margin-top:10px; font-size:12px; color:#7f1d1d; font-family:var(--mono); background:rgba(0,0,0,.06); padding:10px 14px; border-radius:8px; line-height:1.7; }
+    .loading { background:var(--card); border-radius:var(--radius); padding:72px; text-align:center; color:var(--muted); border:1px solid var(--border); }
+    .spin { font-size:38px; animation:sp 1.2s linear infinite; display:block; margin-bottom:14px; }
+    @keyframes sp { to{transform:rotate(360deg)} }
+    .empty { background:var(--card); border-radius:var(--radius); padding:48px; text-align:center; color:#aaa; border:1px solid var(--border); font-size:14px; }
+    .dur { color:#b91c1c; font-weight:700; } .dwa { color:#f97316; font-weight:700; } .dok { color:var(--muted); }
+    @media(max-width:720px){.stats-row{grid-template-columns:repeat(3,1fr)}.fg2{grid-template-columns:1fr}.main{padding:18px 16px 48px}}
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useMemo, useEffect, useCallback } = React;
+
+const PRIORITIES = ["Alacsony","Közepes","Magas","Kritikus"];
+const STATUSES   = ["Új","Folyamatban","Kész","Késedelmes"];
+const CATEGORIES = ["Minőségirányítás","HR","Gazdálkodás","Oktatás","Pályázat","IT","Egyéb"];
+const PC = { Alacsony:"#6ee7b7", Közepes:"#fbbf24", Magas:"#f97316", Kritikus:"#ef4444" };
+const SS = {
+  Új:          {bg:"#e0f2fe",tc:"#0369a1"},
+  Folyamatban: {bg:"#fef9c3",tc:"#a16207"},
+  Kész:        {bg:"#dcfce7",tc:"#15803d"},
+  Késedelmes:  {bg:"#fee2e2",tc:"#b91c1c"},
+};
+
+const cfg  = window.SP_CONFIG;
+const BASE = `${cfg.siteUrl}/_api/web/lists/getbytitle('${cfg.listName}')/items`;
+const DGST = `${cfg.siteUrl}/_api/contextinfo`;
+
+async function digest() {
+  const r = await fetch(DGST,{method:"POST",credentials:"include",
+    headers:{Accept:"application/json;odata=verbose","Content-Type":"application/json;odata=verbose"}});
+  return (await r.json()).d.GetContextWebInformation.FormDigestValue;
+}
+const toTask = i => ({
+  id:i.Id, title:i.Title||"", description:i.Leiras||"",
+  assignee:i.Felelos||"", category:i.Kategoria||"Egyéb",
+  priority:i.Prioritas||"Közepes", status:i.Statusz||"Új",
+  deadline:i.Hatarido?i.Hatarido.split("T")[0]:"",
+});
+const toSP = t => ({
+  __metadata:{type:"SP.Data.FeladatkezeloListItem"},
+  Title:t.title, Leiras:t.description, Felelos:t.assignee,
+  Kategoria:t.category, Prioritas:t.priority, Statusz:t.status,
+  Hatarido:t.deadline?t.deadline+"T00:00:00Z":null,
+});
+const isOv = (dl,st) => st!=="Kész" && dl && new Date(dl)<new Date();
+const dl   = d => Math.ceil((new Date(d)-new Date())/86400000);
+const EF   = {title:"",description:"",assignee:"",category:CATEGORIES[0],priority:"Közepes",status:"Új",deadline:""};
+
+function Dl({deadline,status}){
+  if(!deadline||status==="Kész") return null;
+  const d=dl(deadline);
+  const cls=d<0?"dur":d<=3?"dwa":"dok";
+  const lbl=d<0?`${Math.abs(d)} napja lejárt!`:d===0?"Ma!":`${d} nap`;
+  return <span className={cls}>({lbl})</span>;
+}
+
+export default function App(){
+  const [tasks,setTasks]       = useState([]);
+  const [loading,setLoading]   = useState(true);
+  const [error,setError]       = useState(null);
+  const [saving,setSaving]     = useState(false);
+  const [tab,setTab]           = useState("lista");
+  const [toast,setToast]       = useState(null);
+  const [modal,setModal]       = useState(false);
+  const [editing,setEditing]   = useState(null);
+  const [form,setForm]         = useState(EF);
+  const [fSt,setFSt]           = useState("Mind");
+  const [fAs,setFAs]           = useState("Mind");
+  const [fCa,setFCa]           = useState("Mind");
+
+  const tip = (msg,type="success") => { setToast({msg,type}); setTimeout(()=>setToast(null),3200); };
+
+  const load = useCallback(async()=>{
+    setLoading(true); setError(null);
+    try {
+      const r = await fetch(`${BASE}?$select=Id,Title,Leiras,Felelos,Kategoria,Prioritas,Statusz,Hatarido&$orderby=Created desc&$top=500`,
+        {credentials:"include",headers:{Accept:"application/json;odata=verbose"}});
+      if(!r.ok) throw new Error(`HTTP ${r.status}`);
+      const d = await r.json();
+      setTasks((d.d.results||[]).map(toTask));
+    } catch(e){ setError(`Nem érhető el a SharePoint lista. (${e.message})`); }
+    finally{ setLoading(false); }
+  },[]);
+
+  useEffect(()=>{load();},[load]);
+
+  const openNew  = () => { setEditing(null); setForm(EF); setModal(true); };
+  const openEdit = t  => { setEditing(t); setForm({...t}); setModal(true); };
+
+  const save = async()=>{
+    if(!form.title||!form.deadline){ tip("Cím és határidő megadása kötelező!","error"); return; }
+    setSaving(true);
+    try {
+      const dg = await digest();
+      if(editing){
+        await fetch(`${BASE}(${editing.id})`,{method:"PATCH",credentials:"include",
+          headers:{Accept:"application/json;odata=verbose","Content-Type":"application/json;odata=verbose",
+            "X-RequestDigest":dg,"IF-MATCH":"*","X-HTTP-Method":"MERGE"},
+          body:JSON.stringify(toSP(form))});
+        tip("Feladat frissítve!");
+      } else {
+        await fetch(BASE,{method:"POST",credentials:"include",
+          headers:{Accept:"application/json;odata=verbose","Content-Type":"application/json;odata=verbose","X-RequestDigest":dg},
+          body:JSON.stringify(toSP(form))});
+        tip("Feladat létrehozva!");
+      }
+      await load(); setModal(false);
+    } catch{ tip("Mentési hiba. Próbálja újra.","error"); }
+    finally{ setSaving(false); }
+  };
+
+  const del = async id=>{
+    if(!window.confirm("Biztosan törli ezt a feladatot?")) return;
+    try {
+      const dg=await digest();
+      await fetch(`${BASE}(${id})`,{method:"DELETE",credentials:"include",headers:{"X-RequestDigest":dg,"IF-MATCH":"*"}});
+      setTasks(p=>p.filter(t=>t.id!==id)); tip("Feladat törölve.");
+    } catch{ tip("Törlés sikertelen.","error"); }
+  };
+
+  const updSt = async(id,status)=>{
+    try {
+      const dg=await digest();
+      await fetch(`${BASE}(${id})`,{method:"PATCH",credentials:"include",
+        headers:{Accept:"application/json;odata=verbose","Content-Type":"application/json;odata=verbose",
+          "X-RequestDigest":dg,"IF-MATCH":"*","X-HTTP-Method":"MERGE"},
+        body:JSON.stringify({__metadata:{type:"SP.Data.FeladatkezeloListItem"},Statusz:status})});
+      setTasks(p=>p.map(t=>t.id===id?{...t,status}:t)); tip("Státusz frissítve.");
+    } catch{ tip("Státusz frissítése sikertelen.","error"); }
+  };
+
+  const allAs = useMemo(()=>[...new Set(tasks.map(t=>t.assignee).filter(Boolean))],[tasks]);
+  const filtered = useMemo(()=>tasks.filter(t=>
+    (fSt==="Mind"||t.status===fSt)&&
+    (fAs==="Mind"||t.assignee===fAs)&&
+    (fCa==="Mind"||t.category===fCa)
+  ),[tasks,fSt,fAs,fCa]);
+
+  const stats = useMemo(()=>({
+    total:tasks.length,
+    new:tasks.filter(t=>t.status==="Új").length,
+    ip:tasks.filter(t=>t.status==="Folyamatban").length,
+    done:tasks.filter(t=>t.status==="Kész").length,
+    ov:tasks.filter(t=>isOv(t.deadline,t.status)).length,
+  }),[tasks]);
+
+  const byAs = useMemo(()=>{
+    const m={};
+    tasks.forEach(t=>{
+      if(!m[t.assignee])m[t.assignee]={total:0,done:0,ov:0};
+      m[t.assignee].total++;
+      if(t.status==="Kész")m[t.assignee].done++;
+      if(isOv(t.deadline,t.status))m[t.assignee].ov++;
+    });
+    return Object.entries(m).sort((a,b)=>b[1].total-a[1].total);
+  },[tasks]);
+
+  const upcoming = useMemo(()=>tasks.filter(t=>t.status!=="Kész"&&t.deadline&&dl(t.deadline)<=7)
+    .sort((a,b)=>new Date(a.deadline)-new Date(b.deadline)),[tasks]);
+
+  return (
+    <div>
+      {toast && <div className={`toast ${toast.type==="error"?"te":"ts"}`}>{toast.type==="error"?"❌ ":"✅ "}{toast.msg}</div>}
+
+      <div className="header">
+        <div className="header-inner">
+          <div style={{display:"flex",alignItems:"center",gap:14}}>
+            <div className="hicon">📋</div>
+            <div>
+              <div className="hsup">Szakképzési Centrum · SharePoint M365 A1</div>
+              <div className="htitle">Feladatkezelő Rendszer</div>
+            </div>
+          </div>
+          <div className="hactions">
+            <button className="btn btn-outline" onClick={load}>🔄 Frissítés</button>
+            <button className="btn btn-gold"    onClick={openNew}>+ Új feladat</button>
+          </div>
+        </div>
+        <div className="tabs">
+          {[["lista","📄 Feladatlista"],["dashboard","📊 Áttekintő"],["munkatarsak","👥 Munkatársak"]].map(([k,l])=>(
+            <button key={k} className={`tab ${tab===k?"active":"inactive"}`} onClick={()=>setTab(k)}>{l}</button>
+          ))}
+        </div>
+      </div>
+
+      <div className="main">
+        {loading && <div className="loading"><span className="spin">⚙️</span>Feladatok betöltése a SharePoint listából...</div>}
+
+        {error && !loading && (
+          <div className="ebox">
+            <strong>⚠️ Kapcsolati hiba:</strong> {error}
+            <div className="ehint">
+              1. Ellenőrizd a <code>window.SP_CONFIG</code> értékeit az oldal tetején (siteUrl, listName)<br/>
+              2. A fájlt SharePoint Document Library-ból kell megnyitni – helyi gépen NEM működik!<br/>
+              3. Győződj meg arról, hogy az M365 fiókba be vagy jelentkezve
+            </div>
+            <br/><button className="btn btn-primary" onClick={load}>Újrapróbálkozás</button>
+          </div>
+        )}
+
+        {!loading && !error && (
+          <>
+            {tab==="dashboard" && (
+              <div>
+                <div className="stats-row">
+                  {[
+                    {l:"Összes",v:stats.total,bg:"#e8eef5",vc:"#1a2e4a"},
+                    {l:"Új",v:stats.new,bg:SS.Új.bg,vc:SS.Új.tc},
+                    {l:"Folyamatban",v:stats.ip,bg:SS.Folyamatban.bg,vc:SS.Folyamatban.tc},
+                    {l:"Kész",v:stats.done,bg:SS.Kész.bg,vc:SS.Kész.tc},
+                    {l:"Késedelmes",v:stats.ov,bg:SS.Késedelmes.bg,vc:SS.Késedelmes.tc},
+                  ].map(s=>(
+                    <div key={s.l} className="stat" style={{background:s.bg}}>
+                      <div className="stat-v" style={{color:s.vc}}>{s.v}</div>
+                      <div className="stat-l">{s.l}</div>
+                    </div>
+                  ))}
+                </div>
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+                  <div className="card cp">
+                    <div style={{fontWeight:800,color:"var(--navy)",marginBottom:16,fontSize:15}}>Teljesítés kategóriánként</div>
+                    {CATEGORIES.map(cat=>{
+                      const cnt=tasks.filter(t=>t.category===cat).length;
+                      const done=tasks.filter(t=>t.category===cat&&t.status==="Kész").length;
+                      if(!cnt)return null;
+                      return (
+                        <div key={cat} style={{marginBottom:14}}>
+                          <div style={{display:"flex",justifyContent:"space-between",fontSize:13,marginBottom:5,fontWeight:600}}>
+                            <span>{cat}</span><span style={{color:"var(--muted)",fontFamily:"var(--mono)",fontSize:12}}>{done}/{cnt}</span>
+                          </div>
+                          <div className="pt"><div className="pf" style={{background:"var(--blue)",width:`${Math.round((done/cnt)*100)}%`}}/></div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="card cp">
+                    <div style={{fontWeight:800,color:"var(--navy)",marginBottom:16,fontSize:15}}>⏰ Közelgő határidők (7 napon belül)</div>
+                    {upcoming.length===0
+                      ? <p style={{color:"var(--muted)",fontSize:13}}>Nincs sürgős határidő. 🎉</p>
+                      : upcoming.map(t=>(
+                        <div key={t.id} className="upi">
+                          <div>
+                            <div style={{fontWeight:700,fontSize:13}}>{t.title}</div>
+                            <div style={{fontSize:12,color:"var(--muted)"}}>{t.assignee||"–"} · {t.category}</div>
+                          </div>
+                          <div style={{textAlign:"right"}}>
+                            <Dl deadline={t.deadline} status={t.status}/>
+                            <div style={{fontSize:11,color:"#aaa"}}>{t.deadline}</div>
+                          </div>
+                        </div>
+                      ))
+                    }
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {tab==="lista" && (
+              <div>
+                <div className="fbar">
+                  <span style={{fontSize:13,fontWeight:700,color:"var(--muted)"}}>Szűrés:</span>
+                  {[["Státusz",["Mind",...STATUSES],fSt,setFSt],
+                    ["Munkatárs",["Mind",...allAs],fAs,setFAs],
+                    ["Kategória",["Mind",...CATEGORIES],fCa,setFCa]
+                  ].map(([lbl,opts,val,set])=>(
+                    <div key={lbl} style={{display:"flex",alignItems:"center",gap:7}}>
+                      <label>{lbl}:</label>
+                      <select value={val} onChange={e=>set(e.target.value)}>
+                        {opts.map(o=><option key={o}>{o}</option>)}
+                      </select>
+                    </div>
+                  ))}
+                  <span className="cnt">{filtered.length} feladat</span>
+                </div>
+                <div className="tlist">
+                  {filtered.length===0 && <div className="empty">Nincs a szűrőnek megfelelő feladat.</div>}
+                  {filtered.map(t=>(
+                    <div key={t.id} className={`tcard${isOv(t.deadline,t.status)?" ov":""}`} style={{borderLeftColor:PC[t.priority]}}>
+                      <div style={{flex:1}}>
+                        <div style={{display:"flex",alignItems:"center",gap:9,flexWrap:"wrap",marginBottom:5}}>
+                          <span className="ttitle">{t.title}</span>
+                          <span className="badge" style={{background:SS[t.status]?.bg,color:SS[t.status]?.tc}}>{t.status}</span>
+                          <span className="badge bcat">{t.category}</span>
+                        </div>
+                        <div className="tmeta">
+                          <span>👤 {t.assignee||"–"}</span>
+                          <span>📅 {t.deadline}</span>
+                          <Dl deadline={t.deadline} status={t.status}/>
+                          <span><span className="pdot" style={{background:PC[t.priority]}}/>{t.priority}</span>
+                        </div>
+                        {t.description && <div className="tdesc">{t.description}</div>}
+                      </div>
+                      <div className="tactions">
+                        <select value={t.status} onChange={e=>updSt(t.id,e.target.value)}>
+                          {STATUSES.map(s=><option key={s}>{s}</option>)}
+                        </select>
+                        <button className="btn btn-edit"   onClick={()=>openEdit(t)}>✏️</button>
+                        <button className="btn btn-danger" onClick={()=>del(t.id)}>🗑</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {tab==="munkatarsak" && (
+              <div className="pgrid">
+                {byAs.length===0
+                  ? <div className="empty">Még nincsenek munkatársak a feladatokban.</div>
+                  : byAs.map(([name,data])=>{
+                    const pct=data.total?Math.round((data.done/data.total)*100):0;
+                    const myT=tasks.filter(t=>t.assignee===name&&t.status!=="Kész")
+                                   .sort((a,b)=>new Date(a.deadline)-new Date(b.deadline));
+                    return (
+                      <div key={name} className="pcard">
+                        <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:14}}>
+                          <div className="avatar">{name.split(" ").map(n=>n[0]).join("").slice(0,2)}</div>
+                          <div>
+                            <div style={{fontWeight:800,color:"var(--navy)"}}>{name}</div>
+                            <div style={{fontSize:12,color:"var(--muted)"}}>
+                              {data.total} feladat · {data.done} kész
+                              {data.ov>0&&<span style={{color:"#b91c1c"}}> · {data.ov} késedelmes</span>}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="pt" style={{marginBottom:8}}>
+                          <div className="pf" style={{background:pct===100?"#16a34a":"var(--blue)",width:`${pct}%`}}/>
+                        </div>
+                        <div style={{fontSize:12,color:"var(--muted)",marginBottom:10,fontFamily:"var(--mono)"}}>{pct}% teljesítve</div>
+                        {myT.slice(0,3).map(t=>(
+                          <div key={t.id} style={{fontSize:12,padding:"6px 0",borderTop:"1px solid #f3f4f6",color:"#444",display:"flex",justifyContent:"space-between"}}>
+                            <span style={{flex:1,marginRight:8}}>{t.title}</span>
+                            <span style={{color:dl(t.deadline)<0?"#b91c1c":"#888",flexShrink:0}}>{t.deadline}</span>
+                          </div>
+                        ))}
+                        {myT.length>3&&<div style={{fontSize:11,color:"#aaa",marginTop:6}}>+ {myT.length-3} további feladat</div>}
+                      </div>
+                    );
+                  })}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      {modal && (
+        <div className="overlay" onClick={e=>e.target===e.currentTarget&&setModal(false)}>
+          <div className="modal">
+            <div className="mtitle">{editing?"✏️ Feladat szerkesztése":"➕ Új feladat hozzáadása"}</div>
+            <div className="field">
+              <label>Feladat megnevezése *</label>
+              <input type="text" value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="Pl. Minőségirányítási ellenőrzés előkészítése"/>
+            </div>
+            <div className="field">
+              <label>Leírás</label>
+              <textarea value={form.description} onChange={e=>setForm({...form,description:e.target.value})} placeholder="Részletek, megjegyzések..."/>
+            </div>
+            <div className="field">
+              <label>Felelős (M365 megjelenítési név)</label>
+              <input type="text" value={form.assignee} onChange={e=>setForm({...form,assignee:e.target.value})} placeholder="Pl. Kovács Anna"/>
+            </div>
+            <div className="fg2">
+              {[["Kategória","category",CATEGORIES],["Prioritás","priority",PRIORITIES],["Státusz","status",STATUSES]].map(([lbl,k,opts])=>(
+                <div key={k} className="field">
+                  <label>{lbl}</label>
+                  <select value={form[k]} onChange={e=>setForm({...form,[k]:e.target.value})}>
+                    {opts.map(o=><option key={o}>{o}</option>)}
+                  </select>
+                </div>
+              ))}
+              <div className="field">
+                <label>Határidő *</label>
+                <input type="date" value={form.deadline} onChange={e=>setForm({...form,deadline:e.target.value})}/>
+              </div>
+            </div>
+            <div className="mfoot">
+              <button className="btn btn-ghost" onClick={()=>setModal(false)}>Mégse</button>
+              <button className="btn btn-save"  onClick={save} disabled={saving}>
+                {saving?"Mentés...":editing?"Mentés":"Feladat hozzáadása"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+</script>
+
+<script>
+window.addEventListener("DOMContentLoaded", () => {
+  const src    = document.querySelector('script[type="text/babel"]').innerText;
+  const output = Babel.transform(src, { presets: ["react"] }).code;
+  const fn     = new Function("React","ReactDOM", output + "\nReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));");
+  fn(React, ReactDOM);
+});
+</script>
+</body>
+</html>
